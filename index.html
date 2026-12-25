@@ -59,6 +59,13 @@ select:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .cal .miss{border:1.5px dashed #5B6880;color:var(--text)}
 .cal .now{outline:1.5px solid var(--text);outline-offset:1px}
 #caltext{margin-top:12px}
+.cal i{position:relative}
+.cal .noted::after{content:"";position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:currentColor}
+.notes{margin:12px 0 0;padding:0;list-style:none}
+.notes li{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.notes b{display:block;font-size:14px;font-weight:500;color:var(--mute)}
+.today-note{margin-top:12px;overflow-wrap:anywhere;white-space:pre-wrap}
+#notetext{height:96px;font:16px/1.45 var(--sans)}
 #certimg{display:block;width:100%;max-width:300px;margin:0 auto 14px;border-radius:8px;border:1px solid var(--line)}
 .empty{padding:20px 16px 16px}
 #today{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center}
@@ -157,10 +164,17 @@ textarea{height:110px;font:13px var(--mono)}
   <div class="row"><button data-close>Batal</button><button class="primary" id="loadgo" disabled>Ganti data sekarang</button></div>
 </dialog>
 
+<dialog id="note" aria-labelledby="notetitle"><form id="noteform">
+  <h2 id="notetitle"></h2>
+  <label for="notetext" id="notelabel"></label>
+  <textarea id="notetext" maxlength="200" placeholder="Contoh: baca bab 3"></textarea>
+  <div class="row"><button type="button" data-close>Batal</button><button class="primary">Simpan nota</button></div>
+</form></dialog>
+
 <dialog id="history" aria-labelledby="histtitle">
   <h2 id="histtitle"></h2>
   <div class="month"><button id="prev" aria-label="Bulan sebelumnya">‹</button><b id="monthname" aria-live="polite"></b><button id="next" aria-label="Bulan seterusnya">›</button></div>
-  <div class="cal" id="cal"></div><p class="note" id="caltext"></p>
+  <div class="cal" id="cal"></div><p class="note" id="caltext"></p><ul class="notes" id="monthnotes"></ul>
   <div class="row"><button data-close>Tutup</button></div>
 </dialog>
 
@@ -249,7 +263,9 @@ function card(h,today){
   const yb=el('button','yest'+(yd?' done':''),yd?'✓ Semalam':'Semalam');
   yb.setAttribute('aria-pressed',yd);yb.setAttribute('aria-label',(yd?'Batal':'Tanda')+' siap semalam');yb.onclick=()=>toggle(h.id,y);acts.append(yb);
   c.append(acts);
+  if(h.notes[today])c.append(el('p','today-note',h.notes[today]));
   const ln=el('div','links'),hb=el('button','','Sejarah');hb.setAttribute('aria-label','Sejarah '+h.name);hb.onclick=()=>openHistory(h);ln.append(hb);
+  const nb=el('button','',h.notes[today]?'Ubah nota':'Nota');nb.setAttribute('aria-label',(h.notes[today]?'Ubah nota ':'Tambah nota ')+h.name);nb.onclick=()=>openNote(h);ln.append(nb);
   if(r.belt){const cb=el('button','','Sijil');cb.setAttribute('aria-label','Sijil '+h.name);cb.onclick=()=>openCert(h);ln.append(cb)}
   c.append(ln);return c;
 }
@@ -330,7 +346,7 @@ $('editform').onsubmit=e=>{
   if(editing){editing.name=n;editing.goals=NT.setGoal(editing.goals,goal,today)}
   else{
     if(state.habits.filter(h=>!h.archived).length>=MAX){$('nameerr').textContent='Maksimum 3 habit aktif. Arkibkan satu dahulu.';return}
-    state.habits.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:n,log:{},goals:[{from:NT.addDays(today,-1),n:goal}],archived:false,seen:0});
+    state.habits.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:n,log:{},notes:{},goals:[{from:NT.addDays(today,-1),n:goal}],archived:false,seen:0});
   }
   save();$('edit').close();render();
 };
@@ -338,23 +354,34 @@ $('archivebtn').onclick=()=>{editing.archived=true;save();$('edit').close();rend
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 $('party').addEventListener('close',render);
 
+let noteFor=null;
+function openNote(h){
+  const d=NT.day(new Date());noteFor=[h.id,d];
+  $('notetitle').textContent=h.name;$('notelabel').textContent='Nota '+longDate(d);$('notetext').value=h.notes[d]||'';$('note').showModal();$('notetext').focus();
+}
+$('noteform').onsubmit=e=>{
+  e.preventDefault();const h=state.habits.find(x=>x.id===noteFor[0]),t=$('notetext').value.trim();
+  if(h){if(t)h.notes[noteFor[1]]=t;else delete h.notes[noteFor[1]]}
+  const ok=save();$('note').close();render();if(ok)toast(t?'Nota disimpan.':'Nota dikosongkan.');
+};
 let hist=null,month='';
 function openHistory(h){hist=h;month=NT.day(new Date()).slice(0,7);$('histtitle').textContent=h.name;drawMonth();$('history').showModal()}
 function shift(n){const[y,m]=month.split('-').map(Number);month=new Date(Date.UTC(y,m-1+n,1)).toISOString().slice(0,7);drawMonth()}
 function drawMonth(){
-  const today=NT.day(new Date()),first=month+'-01',log=hist.log,start=Object.keys(log).sort()[0]||today,cells=[];
+  const today=NT.day(new Date()),first=month+'-01',log=hist.log,start=Object.keys(log).sort()[0]||today,firstNote=Object.keys(hist.notes).sort()[0]||today,cells=[];
   for(const d of['Is','Se','Ra','Kh','Ju','Sa','Ah'])cells.push(el('b','',d));
   for(let d=NT.weekStart(first);d<first;d=NT.addDays(d,1))cells.push(el('i'));
   let done=0,miss=0;
   for(let d=first;d.slice(0,7)===month;d=NT.addDays(d,1)){
     const on=!!log[d],lost=!on&&d>=start&&d<today&&NT.goalAt(hist.goals,d)===7;if(on)done++;if(lost)miss++;
-    const c=el('i',(on?'on':lost?'miss':'')+(d===today?' now':''),+d.slice(8));
-    c.setAttribute('role','img');c.setAttribute('aria-label',longDate(d)+(on?', siap':lost?', tertinggal':''));cells.push(c);
+    const c=el('i',(on?'on':lost?'miss':'')+(d===today?' now':'')+(hist.notes[d]?' noted':''),+d.slice(8));
+    c.setAttribute('role','img');c.setAttribute('aria-label',longDate(d)+(on?', siap':lost?', tertinggal':'')+(hist.notes[d]?', ada nota':''));cells.push(c);
   }
   $('cal').replaceChildren(...cells);
   $('monthname').textContent=longDate(first,{month:'long',year:'numeric'});
   $('caltext').textContent=done+' hari siap'+(miss?', '+miss+' hari tertinggal (garis putus-putus)':'')+'.';
-  $('next').disabled=month>=today.slice(0,7);$('prev').disabled=month<=start.slice(0,7);
+  $('next').disabled=month>=today.slice(0,7);$('prev').disabled=month<=(firstNote<start?firstNote:start).slice(0,7);
+  $('monthnotes').replaceChildren(...Object.keys(hist.notes).filter(d=>d.slice(0,7)===month).sort().reverse().map(d=>{const li=el('li');li.append(el('b','',longDate(d,{day:'numeric',month:'long'})),hist.notes[d]);return li}));
 }
 $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
 

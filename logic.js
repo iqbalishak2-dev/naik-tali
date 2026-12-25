@@ -62,7 +62,15 @@ const NT=(()=>{
       if(!h.archived&&++active>3)throw Error('aktif');
       const goals=h.goals===undefined?[{from:'2000-01-01',n:7}]:h.goals;
       if(!Array.isArray(goals)||!goals.length||goals.some((g,k)=>!g||!valid(g.from)||!Number.isInteger(g.n)||g.n<1||g.n>7||(k&&g.from<=goals[k-1].from)))throw Error('sasaran');
-      return{goals:goals.map(g=>({from:g.from,n:g.n})),id:h.id,name:h.name.slice(0,60),log,archived:!!h.archived,seen:Number.isInteger(h.seen)&&h.seen>=0&&h.seen<=5?h.seen:0};
+      const notes={};
+      if(h.notes!==undefined){
+        if(!h.notes||typeof h.notes!=='object'||Array.isArray(h.notes))throw Error('nota');
+        for(const d of Object.keys(h.notes)){
+          if(!valid(d)||typeof h.notes[d]!=='string')throw Error('nota');
+          if(h.notes[d].trim())notes[d]=h.notes[d].slice(0,200);
+        }
+      }
+      return{notes,goals:goals.map(g=>({from:g.from,n:g.n})),id:h.id,name:h.name.slice(0,60),log,archived:!!h.archived,seen:Number.isInteger(h.seen)&&h.seen>=0&&h.seen<=5?h.seen:0};
     });
     return{v:1,habits,backupAt:typeof o.backupAt==='string'&&valid(o.backupAt)?o.backupAt:null,
       snooze:typeof o.snooze==='string'&&valid(o.snooze)?o.snooze:null,owner:typeof o.owner==='string'?o.owner.slice(0,40):''};

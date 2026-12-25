@@ -33,4 +33,8 @@ A.equal(NT.goalAt(old.habits[0].goals,'2026-12-26'),7);A.equal(old.habits[0].log
 A.throws(()=>NT.parse('{"v":1,"habits":[{"id":"a","name":"x","log":{},"goals":[{"from":"2026-12-26","n":9}]}]}'));
 A.equal(NT.eta({},D0,G(7)),a(D0,13));A.equal(NT.eta({[D0]:1},D0,G(7)),a(D0,13));A.equal(NT.eta({},D0,G(3)),null);
 l=g([7,8,9,10,11]);A.equal(NT.eta(l,a(D0,12),G(7)),a(D0,13));
+A.deepEqual(old.habits[0].notes,{});
+const N=n=>JSON.stringify({v:1,habits:[{id:'a',name:'x',log:{},notes:n}]});
+A.equal(NT.parse(N({'2026-12-26':'bab 3'})).habits[0].notes['2026-12-26'],'bab 3');
+for(const n of[[],{x:'a'},{'2026-12-26':3}])A.throws(()=>NT.parse(N(n)));
 console.log('logik lulus');
