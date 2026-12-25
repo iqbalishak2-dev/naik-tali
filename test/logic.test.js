@@ -13,4 +13,22 @@ l=g([7,8,9,10,11,12,13]);A.equal(NT.status(l,a(D0,13)).belt,1);delete l[a(D0,13)
 A.equal(run(20,i=>i%2==1).count,3);                           // hari tak berturut
 A.equal(NT.addDays('2027-01-01',-1),'2026-12-31');A.equal(NT.addDays('2028-02-28',1),'2028-02-29');
 for(const b of['x','{}','null','{"v":1,"habits":[{"id":"a","name":"","log":{}}]}','{"v":1,"habits":[{"id":"a","name":"x","log":{"2026-02-31":1}}]}'])A.throws(()=>NT.parse(b));
+// Versi 1: sasaran mingguan
+const G=n=>[{from:'2000-01-01',n}];
+l=g([7,9,11]);A.equal(NT.status(l,a(D0,14),G(3)).belt,1);A.equal(NT.status(l,a(D0,14),G(7)).belt,0);
+A.deepEqual(NT.status(l,a(D0,14),G(3)).ups,[a(D0,13)]);
+const later=NT.setGoal(G(7),3,a(D0,20));A.equal(NT.status(l,a(D0,20),later).belt,0);   // tidak ubah sejarah
+const up=NT.setGoal(G(3),7,a(D0,20));A.equal(NT.status(l,a(D0,20),up).belt,1);
+A.equal(NT.setGoal(later,5,a(D0,20)).length,2);A.equal(NT.goalAt(later,a(D0,19)),7);
+A.equal(NT.weekStart('2026-12-27'),'2026-12-21');A.equal(NT.weekStart('2026-12-21'),'2026-12-21');
+// peringatan backup
+const S=(log,backupAt,snooze)=>({habits:[{log}],backupAt,snooze});
+A.equal(NT.backupDue(S({'2026-12-26':1,'2026-12-27':1},null),'2026-12-27'),false);
+l={'2026-12-26':1,'2026-12-27':1,'2026-12-28':1};
+A.equal(NT.backupDue(S(l,null),'2026-12-28'),true);A.equal(NT.backupDue(S(l,null,'2026-12-28'),'2026-12-28'),false);A.equal(NT.backupDue(S(l,null,'2026-12-28'),'2026-12-29'),true);
+A.equal(NT.backupDue(S(l,'2026-12-26'),'2027-01-01'),false);A.equal(NT.backupDue(S(l,'2026-12-26'),'2027-01-02'),true);
+// data MVP lama
+const old=NT.parse('{"v":1,"habits":[{"id":"a","name":"x","log":{"2026-12-26":1},"archived":false,"seen":0}],"backupAt":null}');
+A.equal(NT.goalAt(old.habits[0].goals,'2026-12-26'),7);A.equal(old.habits[0].log['2026-12-26'],1);A.deepEqual(NT.parse(JSON.stringify(old)),old);
+A.throws(()=>NT.parse('{"v":1,"habits":[{"id":"a","name":"x","log":{},"goals":[{"from":"2026-12-26","n":9}]}]}'));
 console.log('logik lulus');

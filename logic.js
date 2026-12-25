@@ -6,25 +6,43 @@ const NT=(()=>{
   const day=d=>d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
   const addDays=(s,n)=>new Date(Date.parse(s+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
   const valid=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&!isNaN(Date.parse(s+'T00:00:00Z'))&&addDays(s,0)===s;
-  function status(log,today){
+  // Sasaran disimpan bersama tarikh mula, jadi ubah sasaran tidak mengubah grading yang lepas.
+  function goalAt(goals,d){
+    let n=goals&&goals.length?goals[0].n:7;
+    for(const g of goals||[])if(g.from<=d)n=g.n;
+    return n;
+  }
+  function setGoal(goals,n,today){
+    if(goalAt(goals,today)===n)return goals;
+    return[...goals.filter(g=>g.from<today),{from:today,n}];
+  }
+  const passFor=n=>Math.min(n,PASS);
+  function weekStart(d){return addDays(d,-((new Date(d+'T00:00:00Z').getUTCDay()+6)%7))}
+  function weekCount(log,today){let c=0;for(let d=weekStart(today);d<=today;d=addDays(d,1))if(log[d])c++;return c}
+  function backupDue(state,today){
+    if(state.snooze&&state.snooze>=today)return false;
+    if(state.backupAt)return state.habits.some(h=>Object.keys(h.log).some(d=>d>=state.backupAt))&&addDays(state.backupAt,7)<=today;
+    return new Set(state.habits.flatMap(h=>Object.keys(h.log))).size>=3;
+  }
+  function status(log,today,goals){
     const days=Object.keys(log).filter(d=>log[d]&&d<=today).sort(),total=days.length;
-    let belt=0,i=0,failed=false;
+    let belt=0,i=0,failed=false;const ups=[];
     while(belt<5){
       const left=days.length-i;
-      if(left<NEED[belt])return{belt,phase:'train',count:left,need:NEED[belt],total};
+      if(left<NEED[belt])return{belt,phase:'train',count:left,need:NEED[belt],total,ups};
       i+=NEED[belt];failed=false;
       for(;;){
-        if(i>=days.length)return{belt,phase:'grading',count:0,start:null,failed,total};
+        if(i>=days.length)return{belt,phase:'grading',count:0,start:null,failed,total,ups,pass:passFor(goalAt(goals,today))};
         // Ujian bermula pada tanda siap pertama selepas latihan cukup.
-        const start=days[i],end=addDays(start,WINDOW-1);let count=0;
+        const start=days[i],end=addDays(start,WINDOW-1),pass=passFor(goalAt(goals,start));let count=0;
         while(i<days.length&&days[i]<=end){count++;i++}
         const over=today>end||(today===end&&!!log[end]);
-        if(!over)return{belt,phase:'grading',count,start,failed,total};
-        if(count>=PASS){belt++;break}
+        if(!over)return{belt,phase:'grading',count,start,failed,total,ups,pass};
+        if(count>=pass){belt++;ups.push(end);break}
         failed=true;
       }
     }
-    return{belt:5,phase:'black',count:0,total};
+    return{belt:5,phase:'black',count:0,total,ups};
   }
   function parse(text){
     const o=JSON.parse(text);
@@ -35,10 +53,13 @@ const NT=(()=>{
       ids.add(h.id);const log={};
       for(const d of Object.keys(h.log)){if(!valid(d))throw Error('tarikh');if(h.log[d])log[d]=1}
       if(!h.archived&&++active>3)throw Error('aktif');
-      return{id:h.id,name:h.name.slice(0,60),log,archived:!!h.archived,seen:Number.isInteger(h.seen)&&h.seen>=0&&h.seen<=5?h.seen:0};
+      const goals=h.goals===undefined?[{from:'2000-01-01',n:7}]:h.goals;
+      if(!Array.isArray(goals)||!goals.length||goals.some((g,k)=>!g||!valid(g.from)||!Number.isInteger(g.n)||g.n<1||g.n>7||(k&&g.from<=goals[k-1].from)))throw Error('sasaran');
+      return{goals:goals.map(g=>({from:g.from,n:g.n})),id:h.id,name:h.name.slice(0,60),log,archived:!!h.archived,seen:Number.isInteger(h.seen)&&h.seen>=0&&h.seen<=5?h.seen:0};
     });
-    return{v:1,habits,backupAt:typeof o.backupAt==='string'&&valid(o.backupAt)?o.backupAt:null};
+    return{v:1,habits,backupAt:typeof o.backupAt==='string'&&valid(o.backupAt)?o.backupAt:null,
+      snooze:typeof o.snooze==='string'&&valid(o.snooze)?o.snooze:null,owner:typeof o.owner==='string'?o.owner.slice(0,40):''};
   }
-  return{BELTS,NEED,day,addDays,status,parse};
+  return{BELTS,NEED,day,addDays,goalAt,setGoal,weekStart,weekCount,backupDue,status,parse};
 })();
 if(typeof module!=='undefined')module.exports=NT;
