@@ -31,4 +31,6 @@ A.equal(NT.backupDue(S(l,'2026-12-26'),'2027-01-01'),false);A.equal(NT.backupDue
 const old=NT.parse('{"v":1,"habits":[{"id":"a","name":"x","log":{"2026-12-26":1},"archived":false,"seen":0}],"backupAt":null}');
 A.equal(NT.goalAt(old.habits[0].goals,'2026-12-26'),7);A.equal(old.habits[0].log['2026-12-26'],1);A.deepEqual(NT.parse(JSON.stringify(old)),old);
 A.throws(()=>NT.parse('{"v":1,"habits":[{"id":"a","name":"x","log":{},"goals":[{"from":"2026-12-26","n":9}]}]}'));
+A.equal(NT.eta({},D0,G(7)),a(D0,13));A.equal(NT.eta({[D0]:1},D0,G(7)),a(D0,13));A.equal(NT.eta({},D0,G(3)),null);
+l=g([7,8,9,10,11]);A.equal(NT.eta(l,a(D0,12),G(7)),a(D0,13));
 console.log('logik lulus');

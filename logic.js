@@ -24,6 +24,13 @@ const NT=(()=>{
     if(state.backupAt)return state.habits.some(h=>Object.keys(h.log).some(d=>d>=state.backupAt))&&addDays(state.backupAt,7)<=today;
     return new Set(state.habits.flatMap(h=>Object.keys(h.log))).size>=3;
   }
+  // Tarikh paling awal naik tali jika siap setiap hari mulai hari ini.
+  function eta(log,today,goals){
+    const l={...log},now=status(log,today,goals);
+    if(now.phase==='black'||goalAt(goals,today)!==7)return null;
+    for(let d=today,i=0;i<90;i++,d=addDays(d,1)){l[d]=1;if(status(l,d,goals).belt>now.belt)return d}
+    return null;
+  }
   function status(log,today,goals){
     const days=Object.keys(log).filter(d=>log[d]&&d<=today).sort(),total=days.length;
     let belt=0,i=0,failed=false;const ups=[];
@@ -60,6 +67,6 @@ const NT=(()=>{
     return{v:1,habits,backupAt:typeof o.backupAt==='string'&&valid(o.backupAt)?o.backupAt:null,
       snooze:typeof o.snooze==='string'&&valid(o.snooze)?o.snooze:null,owner:typeof o.owner==='string'?o.owner.slice(0,40):''};
   }
-  return{BELTS,NEED,day,addDays,goalAt,setGoal,weekStart,weekCount,backupDue,status,parse};
+  return{BELTS,NEED,day,addDays,goalAt,setGoal,weekStart,weekCount,backupDue,eta,status,parse};
 })();
 if(typeof module!=='undefined')module.exports=NT;

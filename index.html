@@ -60,7 +60,34 @@ select:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .cal .now{outline:1.5px solid var(--text);outline-offset:1px}
 #caltext{margin-top:12px}
 #certimg{display:block;width:100%;max-width:300px;margin:0 auto 14px;border-radius:8px;border:1px solid var(--line)}
-.empty{padding:26px 16px;text-align:center}
+.empty{padding:20px 16px 16px}
+#today{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center}
+#todaynum{font:700 46px/1 var(--mono);font-variant-numeric:tabular-nums;grid-row:span 2}
+#todaynum small{font-size:24px;color:var(--mute)}
+#week{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:14px;text-align:center;font-size:13px;color:var(--mute)}
+#week i{display:grid;place-items:center;width:100%;max-width:38px;aspect-ratio:1;margin:4px auto 0;border-radius:50%;font:600 13px var(--sans);font-variant-numeric:tabular-nums;color:var(--text)}
+#week i span{display:grid;place-items:center;width:calc(100% - 7px);aspect-ratio:1;border-radius:50%;background:var(--panel)}
+#week .full span{background:var(--red);color:#0B0F17}
+#week .now{outline:1.5px solid var(--text);outline-offset:2px}
+.path{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:14px 0 2px;padding:0;list-style:none;font-size:13px;color:var(--mute);text-align:center}
+.path li{position:relative}
+.path li::before{content:"";display:block;width:16px;height:16px;margin:3px auto 6px;border-radius:50%;background:var(--c);border:1.5px solid #8C96A8;opacity:.35;position:relative;z-index:1}
+.path li+li::after{content:"";position:absolute;top:10px;right:calc(50% + 12px);width:calc(100% - 24px);height:2px;background:#2A3448}
+.path .got::before,.path .here::before{opacity:1}
+.path .got+li::after{background:var(--red)}
+.path .here{color:var(--text);font-weight:650}
+.path .here::before{width:22px;height:22px;margin:0 auto 3px;border-color:var(--text)}
+.rack{list-style:none;margin:14px 0 18px;padding:0}
+.rack li{display:grid;grid-template-columns:minmax(0,1fr) 58px 62px;gap:10px;align-items:center;font-size:15px}
+.rack li span{color:var(--mute);font-variant-numeric:tabular-nums;text-align:right;font-size:14px}
+.rack .belt{margin:0;height:46px}
+#ideas h2{font-size:17px;margin:22px 0 2px}
+.idea{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;margin-top:8px;text-align:left;font-weight:500;background:var(--panel);min-height:52px}
+.idea span{color:var(--mute);font-size:14px;flex:none}
+.tick svg{width:22px;height:22px;vertical-align:-5px;margin-right:6px}
+.tick path{fill:none;stroke:var(--red);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1}
+.tick.fresh path{animation:draw .35s ease-out backwards}
+@keyframes draw{from{stroke-dashoffset:1}}
 .empty p{color:var(--mute);margin:6px 0 16px}
 .wide{width:100%}
 section.data{margin-top:30px;border-top:1px solid var(--line);padding-top:18px}
@@ -89,7 +116,9 @@ textarea{height:110px;font:13px var(--mono)}
   <header><div><h1>Naik Tali</h1><p class="date" id="date"></p></div><button id="add">Tambah habit</button></header>
   <div class="card" id="remind" hidden><b>Masa untuk backup</b><p class="note" id="remindtext"></p>
     <div class="row"><button id="later">Ingatkan esok</button><button class="primary" id="remindgo">Simpan backup</button></div></div>
+  <section class="card" id="today" aria-label="Ringkasan hari ini" hidden><div id="todaynum"></div><b>siap hari ini</b><p class="note" id="todaytext"></p><div id="week"></div></section>
   <div id="list"></div>
+  <section id="ideas"><h2>Cadangan habit</h2><p class="note">Tekan satu untuk tambah. Nama dan sasaran boleh diubah.</p><div id="idealist"></div></section>
   <section class="data" id="archive" hidden><h2>Arkib</h2><div id="archlist"></div></section>
   <section class="data">
     <h2>Backup</h2>
@@ -173,6 +202,12 @@ function save(){
 function toast(t){const e=$('toast');(document.querySelector('dialog[open]')||document.body).append(e);e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),3200)}
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 const PATHS=['M2 20Q100 28 200 25T398 20V44Q300 52 200 49T2 44Z','M190 40L148 84L170 90L212 50Z','M210 40L252 84L230 90L188 50Z','M176 22Q200 14 224 22L220 53Q200 60 180 53Z'];
+const IDEAS=[['Baca 1 muka surat',7],['Regangan 5 minit',7],['Latih 1 Tul',3],['Minum air selepas bangun',7],['Kemas katil',7],['Jalan kaki 15 minit',5],['Tidur sebelum 11 malam',7]];
+const goalText=n=>n===7?'setiap hari':n+' kali seminggu';
+let fresh=null;
+const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pulse=e=>{if(!calm())e.animate([{transform:'scale(1.15)'},{transform:'none'}],{duration:280,easing:'ease-out'})};
+const shake=e=>{if(!calm())e.animate([0,-8,7,-5,3,0].map(x=>({transform:`translateX(${x}px)`})),{duration:380,easing:'ease-out'})};
 const stat=(h,today)=>NT.status(h.log,today,h.goals);
 const longDate=(s,o)=>new Date(s+'T00:00:00Z').toLocaleDateString('ms-MY',{timeZone:'UTC',...(o||{day:'numeric',month:'long',year:'numeric'})});
 function beltSVG(i){
@@ -201,9 +236,15 @@ function card(h,today){
     c.append(el('p','note',!r.start?(r.failed?'Belum lulus, tali tidak turun. ':'')+'Ujian 7 hari bermula pada tanda siap yang seterusnya.':
       r.count>=r.pass?'Cukup '+r.pass+' hari. Tali naik selepas ujian tamat.':'Perlu '+r.pass+' hari siap sebelum hari ke-7 tamat.'));
   }
+  const due=NT.eta(h.log,today,h.goals);
+  if(due)c.append(el('p','note','Paling awal naik tali: '+longDate(due)+'.'));
+  const path=el('ol','path');path.setAttribute('aria-label','Laluan tali');
+  NT.BELTS.forEach((n,i)=>{const li=el('li',i<r.belt?'got':i===r.belt?'here':'',n);li.style.setProperty('--c',COLORS[i]);if(i===r.belt)li.setAttribute('aria-current','step');path.append(li)});
   if(goal<7)c.append(el('p','note','Minggu ini: '+NT.weekCount(h.log,today)+' / '+goal+' kali.'));
+  c.append(path);
   const acts=el('div','acts'),done=!!h.log[today],y=NT.addDays(today,-1),yd=!!h.log[y];
-  const t=el('button','tick '+(done?'done':'primary'),done?'✓ Siap hari ini':'Tanda siap');
+  const t=el('button','tick '+(done?'done':'primary'),done?null:'Tanda siap');
+  if(done){t.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.8l4.6 4.6L19 7.5"/></svg>Siap hari ini';if(fresh===h.id)t.classList.add('fresh')}
   t.setAttribute('aria-pressed',done);t.onclick=()=>toggle(h.id,today);acts.append(t);
   const yb=el('button','yest'+(yd?' done':''),yd?'✓ Semalam':'Semalam');
   yb.setAttribute('aria-pressed',yd);yb.setAttribute('aria-label',(yd?'Batal':'Tanda')+' siap semalam');yb.onclick=()=>toggle(h.id,y);acts.append(yb);
@@ -212,14 +253,33 @@ function card(h,today){
   if(r.belt){const cb=el('button','','Sijil');cb.setAttribute('aria-label','Sijil '+h.name);cb.onclick=()=>openCert(h);ln.append(cb)}
   c.append(ln);return c;
 }
+function drawToday(active,today){
+  $('today').hidden=!active.length;if(!active.length)return;
+  const done=active.filter(h=>h.log[today]).length;
+  const left=active.filter(h=>{const g=NT.goalAt(h.goals,today);return!h.log[today]&&!(g<7&&NT.weekCount(h.log,today)>=g)}).length;
+  $('todaynum').replaceChildren(String(done),el('small','','/'+active.length));
+  $('todaytext').textContent=left?left+' habit lagi untuk hari ini.':'Semua sasaran hari ini selesai.';
+  const names=['Is','Se','Ra','Kh','Ju','Sa','Ah'],from=NT.weekStart(today);
+  $('week').replaceChildren(...names.map((n,i)=>{
+    const d=NT.addDays(from,i),k=active.filter(h=>h.log[d]).length,w=el('div','',n),c=el('i',(k===active.length?'full':'')+(d===today?' now':''));
+    c.style.background=`conic-gradient(var(--red) ${k/active.length*360}deg,#2A3448 0)`;c.append(el('span','',+d.slice(8)));
+    w.setAttribute('role','img');w.setAttribute('aria-label',longDate(d)+': '+k+' daripada '+active.length+' habit siap');w.append(c);return w}));
+}
+function drawIdeas(active){
+  const used=new Set(state.habits.map(h=>h.name.toLowerCase())),list=active.length<MAX?IDEAS.filter(x=>!used.has(x[0].toLowerCase())).slice(0,active.length?3:5):[];
+  $('ideas').hidden=!list.length;
+  $('idealist').replaceChildren(...list.map(([n,g])=>{const b=el('button','idea',n);b.append(el('span','',goalText(g)));b.onclick=()=>openEdit(null,n,g);return b}));
+}
 function render(){
   const today=NT.day(new Date());shownDay=today;
   $('date').textContent=new Date().toLocaleDateString('ms-MY',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const active=state.habits.filter(h=>!h.archived),old=state.habits.filter(h=>h.archived);
   $('list').replaceChildren(...active.map(h=>card(h,today)));
   if(!active.length){
-    const e=el('div','card empty');e.innerHTML=beltSVG(0);
-    e.append(el('h2','','Mula dengan tali putih'),el('p','','Pilih satu habit kecil yang boleh dibuat setiap hari.'));
+    const e=el('div','card empty');e.append(el('h2','','Dari tali putih ke tali hitam'),el('p','note','Setiap habit naik tali melalui latihan harian dan ujian grading. Paling cepat 135 hari.'));
+    const rack=el('ol','rack');let sum=0;
+    NT.BELTS.forEach((n,i)=>{if(i)sum+=NT.NEED[i-1]+7;const li=el('li');li.innerHTML=beltSVG(i);li.append(el('b','',n),el('span','',i?'hari '+sum:'mula'));rack.append(li)});
+    e.append(rack);
     const b=el('button','primary wide','Tambah habit pertama');b.onclick=()=>openEdit(null);e.append(b);$('list').append(e);
   }
   $('add').hidden=!active.length;$('add').disabled=active.length>=MAX;$('add').textContent=active.length>=MAX?'Penuh: 3 habit':'Tambah habit';
@@ -228,6 +288,7 @@ function render(){
     const r=el('div','arch');r.append(el('span','',h.name+' (tali '+NT.BELTS[stat(h,today).belt]+')'));
     const b=el('button','','Aktifkan');b.disabled=active.length>=MAX;b.onclick=()=>{h.archived=false;save();render()};r.append(b);return r}));
   $('backupnote').textContent=(state.backupAt?'Backup terakhir: '+state.backupAt.split('-').reverse().join('/')+'. ':'Belum ada backup. ')+'Data hanya ada dalam peranti ini.';
+  drawToday(active,today);drawIdeas(active);
   $('remind').hidden=!NT.backupDue(state,today);
   $('remindtext').textContent=(state.backupAt?'Backup terakhir sudah lebih seminggu.':'Belum pernah backup.')+' Kalau data dalam peranti ini terpadam, rekod tali akan hilang.';
   celebrate(active,today);
@@ -247,13 +308,13 @@ function toggle(id,d){
   const today=NT.day(new Date());
   if(d!==today&&d!==NT.addDays(today,-1)){render();toast('Hari sudah bertukar. Cuba tanda semula.');return}
   const h=state.habits.find(x=>x.id===id);if(!h)return;
-  if(h.log[d])delete h.log[d];else h.log[d]=1;
-  save();render();
+  if(h.log[d])delete h.log[d];else{h.log[d]=1;if(d===today)fresh=id}
+  save();render();fresh=null;if(d===today)pulse($('todaynum'));
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 }
-function openEdit(h){
-  editing=h;$('edittitle').textContent=h?'Ubah habit':'Habit baru';$('name').value=h?h.name:'';$('nameerr').textContent='';
-  $('goal').value=h?NT.goalAt(h.goals,NT.day(new Date())):7;goalNote();
+function openEdit(h,name,goal){
+  editing=h;$('edittitle').textContent=h?'Ubah habit':'Habit baru';$('name').value=h?h.name:name||'';$('nameerr').textContent='';
+  $('goal').value=h?NT.goalAt(h.goals,NT.day(new Date())):goal||7;goalNote();
   $('archivebtn').hidden=!h;$('edit').showModal();$('name').focus();
 }
 function goalNote(){
@@ -264,7 +325,7 @@ $('goal').onchange=goalNote;
 $('add').onclick=()=>openEdit(null);
 $('editform').onsubmit=e=>{
   e.preventDefault();const n=$('name').value.trim();
-  if(!n){$('nameerr').textContent='Tulis nama habit dahulu.';return}
+  if(!n){$('nameerr').textContent='Tulis nama habit dahulu.';shake($('name'));$('name').focus();return}
   const goal=+$('goal').value,today=NT.day(new Date());
   if(editing){editing.name=n;editing.goals=NT.setGoal(editing.goals,goal,today)}
   else{
