@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Naik Tali</title>
+<meta name="claude:search" content="Naik Tali ialah habit app dalam Bahasa Melayu. Pengguna menanda habit harian, melalui ujian grading 7 hari dan naik dari tali putih ke tali hitam. Rupa gelap dengan aksen merah dan lukisan tali pinggang. Habit tracker, streak tracker.">
+<meta name="description" content="Habit app: setiap habit naik dari tali putih ke tali hitam.">
+<meta name="theme-color" content="#0B0F17">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#0B0F17;--panel:#121824;--line:#263043;--text:#EEF1F6;--mute:#9AA5B8;--red:#FF3B4E;
+--mono:ui-monospace,"Roboto Mono","SF Mono",Menlo,Consolas,monospace;--sans:system-ui,-apple-system,Roboto,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;color:var(--text);font:16px/1.5 var(--sans);
+background:radial-gradient(520px 360px at 0 0,rgba(255,59,78,.16),transparent 70%) no-repeat var(--bg)}
+main{max-width:560px;margin:auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+header{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:20px}
+h1{font:700 26px/1.1 var(--mono);margin:0;text-shadow:0 0 24px rgba(255,59,78,.45)}
+h2,h3,p{margin:0}
+.date{color:var(--mute);font-size:14px;margin-top:6px}
+button{font:600 15px/1.2 var(--sans);color:var(--text);background:none;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:10px 14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.45;cursor:default;transform:none}
+.primary{background:var(--red);border-color:var(--red);color:#0B0F17}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card.exam{border:1.5px solid var(--red);box-shadow:0 0 18px rgba(255,59,78,.18)}
+.top{display:flex;align-items:start;justify-content:space-between;gap:10px}
+.top h2{font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+.top button{padding:8px 12px;flex:none;color:var(--mute)}
+.belt{display:block;width:100%;height:auto;margin:10px 0 8px}
+.status{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px}
+.status b{font-weight:650}.status span{color:var(--mute);font-variant-numeric:tabular-nums}
+.bar{display:flex;gap:3px;margin:10px 0 8px}
+.bar i{flex:1;height:10px;border-radius:2px;background:#2A3448}
+.bar i.on{background:var(--red)}
+.bar.days i{height:26px;border-radius:5px;display:grid;place-items:center;font:600 13px var(--sans);color:var(--mute)}
+.bar.days i.on{color:#0B0F17}
+.bar.days i.now{outline:1.5px solid var(--text);outline-offset:-1.5px}
+.note{color:var(--mute);font-size:14px}
+.acts{display:flex;gap:8px;margin-top:14px}
+.tick{flex:1;min-height:54px;font-size:17px}
+.tick.done{background:transparent;color:var(--text);border-color:var(--red)}
+.yest.done{border-color:var(--red)}
+.empty{padding:26px 16px;text-align:center}
+.empty p{color:var(--mute);margin:6px 0 16px}
+.wide{width:100%}
+section.data{margin-top:30px;border-top:1px solid var(--line);padding-top:18px}
+section.data h2{font-size:17px;margin-bottom:4px}
+.row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.row button{flex:1}
+.arch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.arch span{overflow-wrap:anywhere}
+dialog{color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:16px;width:min(440px,calc(100vw - 32px));padding:20px}
+dialog::backdrop{background:rgba(4,6,10,.78)}
+dialog h2{font-size:20px;margin-bottom:10px}
+label{display:block;font-size:15px;margin-bottom:6px}
+input[type=text],textarea{width:100%;font:16px var(--sans);color:var(--text);background:var(--bg);border:1px solid #46536C;border-radius:10px;padding:12px}
+textarea{height:110px;font:13px var(--mono)}
+.err{color:#FF8A96;font-size:14px;min-height:21px;margin-top:6px}
+#party{text-align:center}
+#party .belt{animation:tie .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes tie{from{transform:scaleX(.1);opacity:0}to{transform:none;opacity:1}}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));max-width:440px;margin:auto;background:#EEF1F6;color:#0B0F17;border-radius:10px;padding:12px 16px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header><div><h1>Naik Tali</h1><p class="date" id="date"></p></div><button id="add">Tambah habit</button></header>
+  <div id="list"></div>
+  <section class="data" id="archive" hidden><h2>Arkib</h2><div id="archlist"></div></section>
+  <section class="data">
+    <h2>Backup</h2>
+    <p class="note" id="backupnote"></p>
+    <div class="row"><button id="save">Simpan backup</button><button id="restore">Pulihkan</button></div>
+  </section>
+</main>
+
+<dialog id="edit" aria-labelledby="edittitle"><form id="editform" novalidate>
+  <h2 id="edittitle"></h2>
+  <label for="name">Nama habit</label>
+  <input type="text" id="name" maxlength="60" autocomplete="off" placeholder="Contoh: baca 1 muka surat">
+  <p class="err" id="nameerr" role="alert"></p>
+  <div class="row"><button type="button" data-close>Batal</button><button class="primary">Simpan</button></div>
+  <div class="row"><button type="button" id="archivebtn">Arkibkan habit</button></div>
+</form></dialog>
+
+<dialog id="backup" aria-labelledby="backuptitle">
+  <h2 id="backuptitle">Simpan backup</h2>
+  <p class="note">Muat turun fail, atau salin teks dan simpan di tempat lain seperti WhatsApp sendiri.</p>
+  <div class="row"><button class="primary" id="download">Muat turun fail</button><button id="copy">Salin teks</button></div>
+  <div class="row"><button data-close>Tutup</button></div>
+</dialog>
+
+<dialog id="load" aria-labelledby="loadtitle">
+  <h2 id="loadtitle">Pulihkan backup</h2>
+  <div class="row" style="margin:0 0 14px"><button id="pick">Pilih fail backup</button></div>
+  <input type="file" id="file" accept=".json,application/json,text/plain" hidden>
+  <label for="paste">Atau tampal teks backup</label>
+  <textarea id="paste" spellcheck="false"></textarea>
+  <p class="err" id="loaderr" role="alert"></p>
+  <p id="loadinfo"></p>
+  <div class="row"><button data-close>Batal</button><button class="primary" id="loadgo" disabled>Ganti data sekarang</button></div>
+</dialog>
+
+<dialog id="party" aria-labelledby="partytitle">
+  <div id="partybelt"></div><h2 id="partytitle"></h2><p class="note" id="partytext"></p>
+  <div class="row"><button class="primary" data-close>Teruskan</button></div>
+</dialog>
+<div id="toast" role="status"></div>
+
+<script src="logic.js"></script>
+<script>
+'use strict';
+const KEY='naik-tali-v1',MAX=3,$=id=>document.getElementById(id);
+const COLORS=['#F2F2EE','#F6CB2D','#2E9E57','#2F6FD6','#D7263D','#171717'];
+let state={v:1,habits:[],backupAt:null},broken=false,editing=null,pending=null,shownDay='';
+
+function load(){
+  let raw=null;
+  try{raw=localStorage.getItem(KEY)}catch(e){toast('Storan disekat. Data tidak akan disimpan.');return}
+  if(!raw)return;
+  try{state=NT.parse(raw)}catch(e){
+    broken=true;
+    try{localStorage.setItem(KEY+'-rosak',raw)}catch(_){}
+    toast('Data lama tidak dapat dibaca. Pulihkan daripada backup.');
+  }
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(state));return true}
+  catch(e){toast('Gagal simpan. Buat backup sekarang.');return false}
+}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),3200)}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function beltSVG(i){
+  const c=COLORS[i],s=i===5?'#8C96A8':'rgba(0,0,0,.5)';
+  return `<svg class="belt" viewBox="0 0 400 92" role="img" aria-label="Tali ${NT.BELTS[i]}"><g fill="${c}" stroke="${s}" stroke-width="1.5" stroke-linejoin="round">
+<path d="M2 20Q100 28 200 25T398 20V44Q300 52 200 49T2 44Z"/><path d="M190 40L148 84L170 90L212 50Z"/><path d="M210 40L252 84L230 90L188 50Z"/>
+<path d="M176 22Q200 14 224 22L220 53Q200 60 180 53Z"/></g>
+<g fill="none" stroke="${i===5?'#59647A':'rgba(0,0,0,.22)'}" stroke-width="1"><path d="M4 28Q100 36 174 34M226 34Q300 34 396 28M4 36Q100 44 176 42M224 42Q300 42 396 36M182 34Q200 28 219 34"/></g></svg>`;
+}
+function card(h,today){
+  const r=NT.status(h.log,today),c=el('article','card'+(r.phase==='grading'?' exam':''));
+  const top=el('div','top');top.append(el('h2','',h.name));
+  const ed=el('button','','Ubah');ed.setAttribute('aria-label','Ubah '+h.name);ed.onclick=()=>openEdit(h);top.append(ed);c.append(top);
+  const b=el('div');b.innerHTML=beltSVG(r.belt);c.append(b);
+  const st=el('div','status');st.append(el('b','','Tali '+NT.BELTS[r.belt]));c.append(st);
+  if(r.phase==='black'){
+    st.append(el('span','',r.total+' hari siap'));
+    c.append(el('p','note','Tali hitam dicapai. Teruskan latihan.'));
+  }else if(r.phase==='train'){
+    st.append(el('span','',r.count+' / '+r.need+' hari latihan'));
+    const bar=el('div','bar');for(let i=0;i<r.need;i++)bar.append(el('i',i<r.count?'on':''));c.append(bar);
+    c.append(el('p','note',(r.need-r.count)+' hari lagi sebelum ujian grading ke tali '+NT.BELTS[r.belt+1]+'.'));
+  }else{
+    st.append(el('span','','Ujian grading: '+r.count+' / 5 hari'));
+    const bar=el('div','bar days');
+    for(let i=0;i<7;i++){const d=r.start&&NT.addDays(r.start,i),on=d&&!!h.log[d];bar.append(el('i',(on?'on':'')+(d===today?' now':''),i+1))}
+    c.append(bar);
+    c.append(el('p','note',!r.start?(r.failed?'Belum lulus, tali tidak turun. ':'')+'Ujian 7 hari bermula pada tanda siap yang seterusnya.':
+      r.count>=5?'Cukup 5 hari. Tali naik selepas ujian tamat.':'Perlu 5 hari siap sebelum hari ke-7 tamat.'));
+  }
+  const acts=el('div','acts'),done=!!h.log[today],y=NT.addDays(today,-1),yd=!!h.log[y];
+  const t=el('button','tick '+(done?'done':'primary'),done?'✓ Siap hari ini':'Tanda siap');
+  t.setAttribute('aria-pressed',done);t.onclick=()=>toggle(h.id,today);acts.append(t);
+  const yb=el('button','yest'+(yd?' done':''),yd?'✓ Semalam':'Semalam');
+  yb.setAttribute('aria-pressed',yd);yb.setAttribute('aria-label',(yd?'Batal':'Tanda')+' siap semalam');yb.onclick=()=>toggle(h.id,y);acts.append(yb);
+  c.append(acts);return c;
+}
+function render(){
+  const today=NT.day(new Date());shownDay=today;
+  $('date').textContent=new Date().toLocaleDateString('ms-MY',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const active=state.habits.filter(h=>!h.archived),old=state.habits.filter(h=>h.archived);
+  $('list').replaceChildren(...active.map(h=>card(h,today)));
+  if(!active.length){
+    const e=el('div','card empty');e.innerHTML=beltSVG(0);
+    e.append(el('h2','','Mula dengan tali putih'),el('p','','Pilih satu habit kecil yang boleh dibuat setiap hari.'));
+    const b=el('button','primary wide','Tambah habit pertama');b.onclick=()=>openEdit(null);e.append(b);$('list').append(e);
+  }
+  $('add').hidden=!active.length;$('add').disabled=active.length>=MAX;$('add').textContent=active.length>=MAX?'Penuh: 3 habit':'Tambah habit';
+  $('archive').hidden=!old.length;
+  $('archlist').replaceChildren(...old.map(h=>{
+    const r=el('div','arch');r.append(el('span','',h.name+' (tali '+NT.BELTS[NT.status(h.log,today).belt]+')'));
+    const b=el('button','','Aktifkan');b.disabled=active.length>=MAX;b.onclick=()=>{h.archived=false;save();render()};r.append(b);return r}));
+  $('backupnote').textContent=(state.backupAt?'Backup terakhir: '+state.backupAt.split('-').reverse().join('/')+'. ':'Belum ada backup. ')+'Data hanya ada dalam peranti ini.';
+  celebrate(active,today);
+}
+function celebrate(active,today){
+  if(document.querySelector('dialog[open]'))return;
+  let up=null,changed=false;
+  for(const h of active){
+    const b=NT.status(h.log,today).belt;
+    if(b<h.seen){h.seen=b;changed=true}
+    else if(b>h.seen&&!up){h.seen=b;up=[h,b];changed=true}
+  }
+  if(changed)save();
+  if(up){$('partybelt').innerHTML=beltSVG(up[1]);$('partytitle').textContent='Naik ke tali '+NT.BELTS[up[1]];$('partytext').textContent='Lulus grading: '+up[0].name;$('party').showModal()}
+}
+function toggle(id,d){
+  const today=NT.day(new Date());
+  if(d!==today&&d!==NT.addDays(today,-1)){render();toast('Hari sudah bertukar. Cuba tanda semula.');return}
+  const h=state.habits.find(x=>x.id===id);if(!h)return;
+  if(h.log[d])delete h.log[d];else h.log[d]=1;
+  save();render();
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+}
+function openEdit(h){
+  editing=h;$('edittitle').textContent=h?'Ubah habit':'Habit baru';$('name').value=h?h.name:'';$('nameerr').textContent='';
+  $('archivebtn').hidden=!h;$('edit').showModal();$('name').focus();
+}
+$('add').onclick=()=>openEdit(null);
+$('editform').onsubmit=e=>{
+  e.preventDefault();const n=$('name').value.trim();
+  if(!n){$('nameerr').textContent='Tulis nama habit dahulu.';return}
+  if(editing)editing.name=n;
+  else{
+    if(state.habits.filter(h=>!h.archived).length>=MAX){$('nameerr').textContent='Maksimum 3 habit aktif. Arkibkan satu dahulu.';return}
+    state.habits.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:n,log:{},archived:false,seen:0});
+  }
+  save();$('edit').close();render();
+};
+$('archivebtn').onclick=()=>{editing.archived=true;save();$('edit').close();render();toast('Habit diarkibkan. Rekod masih disimpan.')};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('party').addEventListener('close',render);
+
+function backedUp(){state.backupAt=NT.day(new Date());save();render()}
+const dump=()=>JSON.stringify({...state,app:'naik-tali',backupAt:NT.day(new Date())});
+$('save').onclick=()=>$('backup').showModal();
+let saver=null;
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>saver=d).catch(()=>{});
+$('download').onclick=async()=>{
+  if(window.claude&&window.claude.use){
+    if(!saver){toast('Muat turun tiada di sini. Guna Salin teks.');return}
+    try{await saver.save({filename:'naik-tali-'+NT.day(new Date())+'.json',data:dump()});backedUp();toast('Backup disimpan.')}
+    catch(e){toast('Fail tidak disimpan. Guna Salin teks.')}
+    return;
+  }
+  const a=el('a'),u=URL.createObjectURL(new Blob([dump()],{type:'application/json'}));
+  a.href=u;a.download='naik-tali-'+NT.day(new Date())+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);
+  backedUp();toast('Semak fail dalam folder Downloads.');
+};
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(dump());backedUp();toast('Teks backup disalin.')}
+  catch(e){toast('Tidak dapat salin. Guna muat turun fail.')}
+};
+function check(text){
+  pending=null;$('loaderr').textContent='';$('loadinfo').textContent='';$('loadgo').disabled=true;
+  if(!text.trim())return;
+  try{pending=NT.parse(text);$('loadinfo').textContent='Backup ini ada '+pending.habits.length+' habit. Data semasa ('+state.habits.length+' habit) akan diganti.';$('loadgo').disabled=false}
+  catch(e){$('loaderr').textContent='Ini bukan backup Naik Tali yang sah.'}
+}
+$('restore').onclick=()=>{$('paste').value='';$('file').value='';check('');$('load').showModal()};
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>5e6){$('loaderr').textContent='Fail terlalu besar.';return}const t=await f.text();$('paste').value=t;check(t)};
+$('paste').oninput=e=>check(e.target.value);
+$('loadgo').onclick=()=>{if(!pending)return;state=pending;const ok=save();$('load').close();render();if(ok)toast('Data dipulihkan.')};
+
+const refresh=()=>{if(!document.hidden&&NT.day(new Date())!==shownDay)render()};
+document.addEventListener('visibilitychange',refresh);setInterval(refresh,30000);
+addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{state=NT.parse(e.newValue);render()}catch(_){}}});
+load();render();
+if('serviceWorker' in navigator&&/github\.io$|^localhost$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
