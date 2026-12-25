@@ -45,6 +45,8 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 .acts{display:flex;gap:8px;margin-top:14px}
 .tick{flex:1;min-height:54px;font-size:17px}
 .tick.done{background:transparent;color:var(--text);border-color:var(--red)}
+.slots .tick{padding:8px 4px;font-size:15px}.slots .tick svg{width:18px;height:18px;vertical-align:-4px;margin-right:3px}
+.sub{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:15px;font-variant-numeric:tabular-nums}
 .yest.done{border-color:var(--red)}
 #remind{border-color:var(--red)}
 .links{display:flex;gap:8px;margin-top:8px}.links button{flex:1;color:var(--mute)}
@@ -142,6 +144,8 @@ textarea{height:110px;font:13px var(--mono)}
   <label for="goal">Sasaran</label>
   <select id="goal"><option value="7">Setiap hari</option><option value="6">6 kali seminggu</option><option value="5">5 kali seminggu</option><option value="4">4 kali seminggu</option><option value="3">3 kali seminggu</option><option value="2">2 kali seminggu</option><option value="1">1 kali seminggu</option></select>
   <p class="note" id="goalnote" style="margin-top:6px"></p>
+  <label for="times" style="margin-top:14px">Berapa kali sehari</label>
+  <select id="times"><option value="1">1 kali</option><option value="2">2 kali (pagi, malam)</option><option value="3">3 kali (pagi, petang, malam)</option><option value="4">4 kali</option><option value="5">5 kali</option></select>
   <div class="row"><button type="button" data-close>Batal</button><button class="primary">Simpan</button></div>
   <div class="row"><button type="button" id="archivebtn">Arkibkan habit</button></div>
 </form></dialog>
@@ -219,6 +223,8 @@ const PATHS=['M2 20Q100 28 200 25T398 20V44Q300 52 200 49T2 44Z','M190 40L148 84
 const IDEAS=[['Baca 1 muka surat',7],['Regangan 5 minit',7],['Latih 1 Tul',3],['Minum air selepas bangun',7],['Kemas katil',7],['Jalan kaki 15 minit',5],['Tidur sebelum 11 malam',7]];
 const goalText=n=>n===7?'setiap hari':n+' kali seminggu';
 let fresh=null;
+const slotNames=n=>n===2?['Pagi','Malam']:n===3?['Pagi','Petang','Malam']:Array.from({length:n},(_,i)=>String(i+1));
+const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.8l4.6 4.6L19 7.5"/></svg>';
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pulse=e=>{if(!calm())e.animate([{transform:'scale(1.15)'},{transform:'none'}],{duration:280,easing:'ease-out'})};
 const shake=e=>{if(!calm())e.animate([0,-8,7,-5,3,0].map(x=>({transform:`translateX(${x}px)`})),{duration:380,easing:'ease-out'})};
@@ -258,11 +264,21 @@ function card(h,today){
   c.append(path);
   const acts=el('div','acts'),done=!!h.log[today],y=NT.addDays(today,-1),yd=!!h.log[y];
   const t=el('button','tick '+(done?'done':'primary'),done?null:'Tanda siap');
-  if(done){t.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.8l4.6 4.6L19 7.5"/></svg>Siap hari ini';if(fresh===h.id)t.classList.add('fresh')}
-  t.setAttribute('aria-pressed',done);t.onclick=()=>toggle(h.id,today);acts.append(t);
+  if(done){t.innerHTML=CHECK+'Siap hari ini';if(fresh===h.id)t.classList.add('fresh')}
+  t.setAttribute('aria-pressed',done);t.onclick=()=>toggle(h.id,today);
+  const many=h.times>1,mask=NT.slots(h,today);
+  if(many){
+    acts.classList.add('slots');
+    slotNames(h.times).forEach((n,i)=>{
+      const on=!!(mask>>i&1),s=el('button','tick '+(on?'done':'primary'));if(on)s.innerHTML=CHECK;s.append(n);
+      if(fresh===h.id+i)s.classList.add('fresh');
+      s.setAttribute('aria-pressed',on);s.setAttribute('aria-label',(h.times<4&&h.times>1?n:'Kali '+n)+', '+h.name);s.onclick=()=>tapSlot(h.id,today,i);acts.append(s);
+    });
+  }else acts.append(t);
   const yb=el('button','yest'+(yd?' done':''),yd?'✓ Semalam':'Semalam');
-  yb.setAttribute('aria-pressed',yd);yb.setAttribute('aria-label',(yd?'Batal':'Tanda')+' siap semalam');yb.onclick=()=>toggle(h.id,y);acts.append(yb);
+  yb.setAttribute('aria-pressed',yd);yb.setAttribute('aria-label',(yd?'Batal':'Tanda')+' siap semalam');yb.onclick=()=>toggle(h.id,y);if(!many)acts.append(yb);
   c.append(acts);
+  if(many){const sb=el('div','sub');sb.append(el('span','',done?'Cukup '+h.times+' kali. Siap hari ini.':'Hari ini: '+NT.bits(mask)+' / '+h.times+' kali'),yb);c.append(sb)}
   if(h.notes[today])c.append(el('p','today-note',h.notes[today]));
   const ln=el('div','links'),hb=el('button','','Sejarah');hb.setAttribute('aria-label','Sejarah '+h.name);hb.onclick=()=>openHistory(h);ln.append(hb);
   const nb=el('button','',h.notes[today]?'Ubah nota':'Nota');nb.setAttribute('aria-label',(h.notes[today]?'Ubah nota ':'Tambah nota ')+h.name);nb.onclick=()=>openNote(h);ln.append(nb);
@@ -320,17 +336,26 @@ function celebrate(active,today){
   if(changed)save();
   if(up){$('partybelt').innerHTML=beltSVG(up[1]);$('partytitle').textContent='Naik ke tali '+NT.BELTS[up[1]];$('partytext').textContent='Lulus grading: '+up[0].name;$('partycert').onclick=()=>{$('party').close();openCert(up[0])};$('party').showModal()}
 }
+function tapSlot(id,d,i){
+  if(d!==NT.day(new Date())){render();toast('Hari sudah bertukar. Cuba tanda semula.');return}
+  const h=state.habits.find(x=>x.id===id);if(!h)return;
+  const was=!!h.log[d];NT.toggleSlot(h,d,i);
+  if(NT.slots(h,d)>>i&1)fresh=id+i;
+  save();render();fresh=null;if(was!==!!h.log[d])pulse($('todaynum'));
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+}
 function toggle(id,d){
   const today=NT.day(new Date());
   if(d!==today&&d!==NT.addDays(today,-1)){render();toast('Hari sudah bertukar. Cuba tanda semula.');return}
   const h=state.habits.find(x=>x.id===id);if(!h)return;
-  if(h.log[d])delete h.log[d];else{h.log[d]=1;if(d===today)fresh=id}
+  if(h.log[d]){delete h.log[d];delete h.parts[d]}else{h.log[d]=1;if(d===today)fresh=id}
   save();render();fresh=null;if(d===today)pulse($('todaynum'));
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 }
 function openEdit(h,name,goal){
   editing=h;$('edittitle').textContent=h?'Ubah habit':'Habit baru';$('name').value=h?h.name:name||'';$('nameerr').textContent='';
   $('goal').value=h?NT.goalAt(h.goals,NT.day(new Date())):goal||7;goalNote();
+  $('times').value=h?h.times:1;
   $('archivebtn').hidden=!h;$('edit').showModal();$('name').focus();
 }
 function goalNote(){
@@ -343,10 +368,10 @@ $('editform').onsubmit=e=>{
   e.preventDefault();const n=$('name').value.trim();
   if(!n){$('nameerr').textContent='Tulis nama habit dahulu.';shake($('name'));$('name').focus();return}
   const goal=+$('goal').value,today=NT.day(new Date());
-  if(editing){editing.name=n;editing.goals=NT.setGoal(editing.goals,goal,today)}
+  if(editing){editing.name=n;editing.goals=NT.setGoal(editing.goals,goal,today);NT.setTimes(editing,+$('times').value,today)}
   else{
     if(state.habits.filter(h=>!h.archived).length>=MAX){$('nameerr').textContent='Maksimum 3 habit aktif. Arkibkan satu dahulu.';return}
-    state.habits.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:n,log:{},notes:{},goals:[{from:NT.addDays(today,-1),n:goal}],archived:false,seen:0});
+    state.habits.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:n,log:{},parts:{},times:+$('times').value,notes:{},goals:[{from:NT.addDays(today,-1),n:goal}],archived:false,seen:0});
   }
   save();$('edit').close();render();
 };

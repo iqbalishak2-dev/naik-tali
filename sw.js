@@ -1,5 +1,5 @@
 // Tukar nombor versi setiap kali fail app berubah.
-const C='naik-tali-4',FILES=['./','index.html','logic.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+const C='naik-tali-5',FILES=['./','index.html','logic.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 // Padam cache lama app ini sahaja; Zikirku mungkin berkongsi alamat yang sama.
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('naik-tali-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));

@@ -37,4 +37,14 @@ A.deepEqual(old.habits[0].notes,{});
 const N=n=>JSON.stringify({v:1,habits:[{id:'a',name:'x',log:{},notes:n}]});
 A.equal(NT.parse(N({'2026-12-26':'bab 3'})).habits[0].notes['2026-12-26'],'bab 3');
 for(const n of[[],{x:'a'},{'2026-12-26':3}])A.throws(()=>NT.parse(N(n)));
+// beberapa kali sehari
+A.equal(old.habits[0].times,1);
+let H={times:3,log:{},parts:{}};
+NT.toggleSlot(H,D0,1);NT.toggleSlot(H,D0,2);A.equal(NT.bits(NT.slots(H,D0)),2);A.ok(!H.log[D0]);
+NT.toggleSlot(H,D0,0);A.ok(H.log[D0]);NT.toggleSlot(H,D0,1);A.ok(!H.log[D0]);A.equal(NT.slots(H,D0),5);
+NT.setTimes(H,2,D0);A.ok(H.log[D0]);A.equal(NT.slots(H,D0),3);
+H={times:1,log:{[D0]:1},parts:{}};NT.setTimes(H,3,D0);A.ok(H.log[D0]);A.equal(NT.slots(H,D0),7);
+NT.toggleSlot(H,D0,2);A.equal(NT.slots(H,D0),3);A.ok(!H.log[D0]);
+NT.toggleSlot(H,D0,0);NT.toggleSlot(H,D0,1);A.deepEqual(H.parts,{});
+for(const n of[0,6,'3'])A.throws(()=>NT.parse(JSON.stringify({v:1,habits:[{id:'a',name:'x',log:{},times:n}]})));
 console.log('logik lulus');

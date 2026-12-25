@@ -19,6 +19,23 @@ const NT=(()=>{
   const passFor=n=>Math.min(n,PASS);
   function weekStart(d){return addDays(d,-((new Date(d+'T00:00:00Z').getUTCDay()+6)%7))}
   function weekCount(log,today){let c=0;for(let d=weekStart(today);d<=today;d=addDays(d,1))if(log[d])c++;return c}
+  // log[d] = hari itu cukup. parts[d] = petak yang sudah ditekan (bit 0 = petak pertama).
+  const bits=m=>{let c=0;for(;m;m>>=1)c+=m&1;return c};
+  const slots=(h,d)=>h.log[d]?(1<<h.times)-1:h.parts[d]||0;
+  function toggleSlot(h,d,i){
+    const m=slots(h,d)^(1<<i);
+    if(m)h.parts[d]=m;else delete h.parts[d];
+    if(bits(m)===h.times)h.log[d]=1;else delete h.log[d];
+  }
+  // Hari yang sudah siap kekal siap walaupun bilangan sehari diubah.
+  function setTimes(h,n,today){
+    if(h.times===n)return;
+    h.times=n;
+    if(h.log[today]){delete h.parts[today];return}
+    const c=Math.min(bits(h.parts[today]||0),n);
+    if(c)h.parts[today]=(1<<c)-1;
+    if(c===n)h.log[today]=1;
+  }
   function backupDue(state,today){
     if(state.snooze&&state.snooze>=today)return false;
     if(state.backupAt)return state.habits.some(h=>Object.keys(h.log).some(d=>d>=state.backupAt))&&addDays(state.backupAt,7)<=today;
@@ -70,11 +87,20 @@ const NT=(()=>{
           if(h.notes[d].trim())notes[d]=h.notes[d].slice(0,200);
         }
       }
-      return{notes,goals:goals.map(g=>({from:g.from,n:g.n})),id:h.id,name:h.name.slice(0,60),log,archived:!!h.archived,seen:Number.isInteger(h.seen)&&h.seen>=0&&h.seen<=5?h.seen:0};
+      const times=h.times===undefined?1:h.times,parts={};
+      if(!Number.isInteger(times)||times<1||times>5)throw Error('kali');
+      if(h.parts!==undefined){
+        if(!h.parts||typeof h.parts!=='object'||Array.isArray(h.parts))throw Error('petak');
+        for(const d of Object.keys(h.parts)){
+          if(!valid(d)||!Number.isInteger(h.parts[d])||h.parts[d]<1||h.parts[d]>31)throw Error('petak');
+          parts[d]=h.parts[d];
+        }
+      }
+      return{times,parts,notes,goals:goals.map(g=>({from:g.from,n:g.n})),id:h.id,name:h.name.slice(0,60),log,archived:!!h.archived,seen:Number.isInteger(h.seen)&&h.seen>=0&&h.seen<=5?h.seen:0};
     });
     return{v:1,habits,backupAt:typeof o.backupAt==='string'&&valid(o.backupAt)?o.backupAt:null,
       snooze:typeof o.snooze==='string'&&valid(o.snooze)?o.snooze:null,owner:typeof o.owner==='string'?o.owner.slice(0,40):''};
   }
-  return{BELTS,NEED,day,addDays,goalAt,setGoal,weekStart,weekCount,backupDue,eta,status,parse};
+  return{BELTS,NEED,day,addDays,goalAt,setGoal,weekStart,weekCount,bits,slots,toggleSlot,setTimes,backupDue,eta,status,parse};
 })();
 if(typeof module!=='undefined')module.exports=NT;
