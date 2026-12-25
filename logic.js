@@ -94,7 +94,7 @@ const NT=(()=>{
     const o=JSON.parse(text);
     if(!o||o.v!==1||!Array.isArray(o.habits)||o.habits.length>1000)throw Error('format');
     const ids=new Set();let active=0;
-    const habits=o.habits.map(h=>{
+    const habits=o.habits.map((h,at)=>{
       if(!h||typeof h.id!=='string'||ids.has(h.id)||typeof h.name!=='string'||!h.name.trim()||!h.log||typeof h.log!=='object'||Array.isArray(h.log))throw Error('habit');
       ids.add(h.id);const log={};
       for(const d of Object.keys(h.log)){if(!valid(d))throw Error('tarikh');if(h.log[d])log[d]=1}
@@ -124,7 +124,9 @@ const NT=(()=>{
         spans=h.archived?(ds.length?[{from:ds[0],to:addDays(ds[ds.length-1],1)}]:[]):[{from:ds[0]||day(new Date()),to:null}];
       }
       if(!Array.isArray(spans)||spans.some(s=>!s||!valid(s.from)||(s.to!==null&&!valid(s.to))))throw Error('tempoh');
-      return{spans:spans.map(s=>({from:s.from,to:s.to})),times,parts,notes,goals:goals.map(g=>({from:g.from,n:g.n})),id:h.id,name:h.name.slice(0,60),log,archived:!!h.archived};
+      const color=h.color===undefined?at%8:h.color;
+      if(!Number.isInteger(color)||color<0||color>7)throw Error('warna');
+      return{color,spans:spans.map(s=>({from:s.from,to:s.to})),times,parts,notes,goals:goals.map(g=>({from:g.from,n:g.n})),id:h.id,name:h.name.slice(0,60),log,archived:!!h.archived};
     });
     return{v:1,habits,seen:Number.isInteger(o.seen)&&o.seen>=0&&o.seen<=5?o.seen:null,backupAt:typeof o.backupAt==='string'&&valid(o.backupAt)?o.backupAt:null,
       snooze:typeof o.snooze==='string'&&valid(o.snooze)?o.snooze:null,owner:typeof o.owner==='string'?o.owner.slice(0,40):''};

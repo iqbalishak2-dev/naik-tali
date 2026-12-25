@@ -63,4 +63,5 @@ NT.restore(hs[1],hs,a(D0,1));A.equal(hs[1].spans.length,2);A.equal(hs[1].spans[1
 let full={};for(let i=0;i<135;i++)full[a(D0,i)]=1;
 A.equal(NT.status(NT.days([mk(full),mk(full),mk({})]),a(D0,134)).belt,5);
 A.equal(old.seen,null);A.deepEqual(old.habits[0].spans,[{from:'2026-12-26',to:null}]);
+A.equal(old.habits[0].color,0);A.throws(()=>NT.parse('{"v":1,"habits":[{"id":"a","name":"x","log":{},"color":9}]}'));
 console.log('logik lulus');
