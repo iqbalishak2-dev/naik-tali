@@ -36,6 +36,28 @@ const NT=(()=>{
     if(c)h.parts[today]=(1<<c)-1;
     if(c===n)h.log[today]=1;
   }
+  // Satu tali untuk semua habit: kira "hari lengkap".
+  // spans = tempoh habit aktif, jadi tambah atau arkib habit tidak mengubah hari yang lepas.
+  const inSpan=(h,d)=>h.spans.some(s=>s.from<=d&&(!s.to||d<s.to));
+  function dayInfo(habits,d){
+    const daily=habits.filter(h=>goalAt(h.goals,d)===7&&(inSpan(h,d)||h.log[d]));
+    const pool=daily.length?daily:habits.filter(h=>inSpan(h,d)||h.log[d]);
+    const n=pool.length,done=pool.filter(h=>h.log[d]).length;
+    const need=!n?0:!daily.length?1:n>=3?n-1:n;
+    return{n,done,need,ok:n>0&&done>=need};
+  }
+  function days(habits){
+    const out={};
+    for(const h of habits)for(const d of Object.keys(h.log))if(!(d in out)&&dayInfo(habits,d).ok)out[d]=1;
+    return out;
+  }
+  // Jika hari ini sudah lengkap, habit baru mula dikira esok.
+  const startDay=(habits,today)=>dayInfo(habits,today).ok?addDays(today,1):today;
+  function archive(h,today){
+    h.archived=true;
+    h.spans=h.spans.map(s=>s.to?s:{from:s.from,to:today}).filter(s=>s.from<s.to);
+  }
+  function restore(h,habits,today){const from=startDay(habits,today);h.archived=false;h.spans.push({from,to:null})}
   function backupDue(state,today){
     if(state.snooze&&state.snooze>=today)return false;
     if(state.backupAt)return state.habits.some(h=>Object.keys(h.log).some(d=>d>=state.backupAt))&&addDays(state.backupAt,7)<=today;
@@ -76,7 +98,7 @@ const NT=(()=>{
       if(!h||typeof h.id!=='string'||ids.has(h.id)||typeof h.name!=='string'||!h.name.trim()||!h.log||typeof h.log!=='object'||Array.isArray(h.log))throw Error('habit');
       ids.add(h.id);const log={};
       for(const d of Object.keys(h.log)){if(!valid(d))throw Error('tarikh');if(h.log[d])log[d]=1}
-      if(!h.archived&&++active>3)throw Error('aktif');
+      if(!h.archived&&++active>6)throw Error('aktif');
       const goals=h.goals===undefined?[{from:'2000-01-01',n:7}]:h.goals;
       if(!Array.isArray(goals)||!goals.length||goals.some((g,k)=>!g||!valid(g.from)||!Number.isInteger(g.n)||g.n<1||g.n>7||(k&&g.from<=goals[k-1].from)))throw Error('sasaran');
       const notes={};
@@ -96,11 +118,17 @@ const NT=(()=>{
           parts[d]=h.parts[d];
         }
       }
-      return{times,parts,notes,goals:goals.map(g=>({from:g.from,n:g.n})),id:h.id,name:h.name.slice(0,60),log,archived:!!h.archived,seen:Number.isInteger(h.seen)&&h.seen>=0&&h.seen<=5?h.seen:0};
+      let spans=h.spans;
+      if(spans===undefined){
+        const ds=Object.keys(log).sort();
+        spans=h.archived?(ds.length?[{from:ds[0],to:addDays(ds[ds.length-1],1)}]:[]):[{from:ds[0]||day(new Date()),to:null}];
+      }
+      if(!Array.isArray(spans)||spans.some(s=>!s||!valid(s.from)||(s.to!==null&&!valid(s.to))))throw Error('tempoh');
+      return{spans:spans.map(s=>({from:s.from,to:s.to})),times,parts,notes,goals:goals.map(g=>({from:g.from,n:g.n})),id:h.id,name:h.name.slice(0,60),log,archived:!!h.archived};
     });
-    return{v:1,habits,backupAt:typeof o.backupAt==='string'&&valid(o.backupAt)?o.backupAt:null,
+    return{v:1,habits,seen:Number.isInteger(o.seen)&&o.seen>=0&&o.seen<=5?o.seen:null,backupAt:typeof o.backupAt==='string'&&valid(o.backupAt)?o.backupAt:null,
       snooze:typeof o.snooze==='string'&&valid(o.snooze)?o.snooze:null,owner:typeof o.owner==='string'?o.owner.slice(0,40):''};
   }
-  return{BELTS,NEED,day,addDays,goalAt,setGoal,weekStart,weekCount,bits,slots,toggleSlot,setTimes,backupDue,eta,status,parse};
+  return{BELTS,NEED,day,addDays,goalAt,setGoal,weekStart,weekCount,dayInfo,days,startDay,archive,restore,bits,slots,toggleSlot,setTimes,backupDue,eta,status,parse};
 })();
 if(typeof module!=='undefined')module.exports=NT;

@@ -47,4 +47,20 @@ H={times:1,log:{[D0]:1},parts:{}};NT.setTimes(H,3,D0);A.ok(H.log[D0]);A.equal(NT
 NT.toggleSlot(H,D0,2);A.equal(NT.slots(H,D0),3);A.ok(!H.log[D0]);
 NT.toggleSlot(H,D0,0);NT.toggleSlot(H,D0,1);A.deepEqual(H.parts,{});
 for(const n of[0,6,'3'])A.throws(()=>NT.parse(JSON.stringify({v:1,habits:[{id:'a',name:'x',log:{},times:n}]})));
+// satu tali: hari lengkap
+const mk=(log,o={})=>({log,goals:G(7),spans:[{from:D0,to:null}],times:1,parts:{},...o}),X={[D0]:1};
+const I=(...h)=>NT.dayInfo(h,D0);
+A.deepEqual(I(),{n:0,done:0,need:0,ok:false});
+A.ok(I(mk(X)).ok);A.ok(!I(mk(X),mk({})).ok);A.ok(I(mk(X),mk(X),mk({})).ok);A.ok(!I(mk(X),mk({}),mk({})).ok);
+A.deepEqual(I(mk(X),mk(X),mk(X),mk(X),mk({}),mk({})),{n:6,done:4,need:5,ok:false});
+A.ok(I(mk(X),mk({},{goals:G(3)})).ok);A.ok(!I(mk({}),mk(X,{goals:G(3)})).ok);   // mingguan tidak menghalang, tidak ganti
+A.ok(I(mk({},{goals:G(3)}),mk(X,{goals:G(2)})).ok);                               // semua mingguan: satu cukup
+let hs=[mk(X)];A.equal(NT.startDay(hs,D0),a(D0,1));hs.push(mk({},{spans:[{from:NT.startDay(hs,D0),to:null}]}));
+A.ok(NT.dayInfo(hs,D0).ok);A.ok(!NT.dayInfo(hs,a(D0,1)).ok);                      // tambah habit tidak rosakkan hari ini
+hs=[mk({[D0]:1,[a(D0,1)]:1}),mk({})];A.deepEqual(NT.days(hs),{});
+NT.archive(hs[1],a(D0,1));A.deepEqual(NT.days(hs),{[a(D0,1)]:1});                 // arkib tidak ubah hari lepas
+NT.restore(hs[1],hs,a(D0,1));A.equal(hs[1].spans.length,2);A.equal(hs[1].spans[1].from,a(D0,2));
+let full={};for(let i=0;i<135;i++)full[a(D0,i)]=1;
+A.equal(NT.status(NT.days([mk(full),mk(full),mk({})]),a(D0,134)).belt,5);
+A.equal(old.seen,null);A.deepEqual(old.habits[0].spans,[{from:'2026-12-26',to:null}]);
 console.log('logik lulus');
